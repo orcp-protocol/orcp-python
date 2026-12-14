@@ -36,6 +36,24 @@
 
 ### Fixed
 
+* **`set()` no longer sends a decimal point into an integer-typed parameter.**
+  Values were formatted with a bare `str()`, so a float argument produced
+  `SET kin.counts_per_rev=1996.0`.
+
+  ⚠️ **This was a functional bug, not a cosmetic one.** `get()` returns
+  `float`, so the natural round trip — reading a value and writing it back —
+  produced exactly that form, and the **reference simulator rejects it**:
+
+  ```
+  SET kin.counts_per_rev=1996.0   ->  ERR code=BAD_ARG "value must be numeric"
+  ```
+
+  It went unnoticed because MC1 parses every configuration value with
+  `strtof()` and accepts it. ORCP v1.2 §2.2 now states the wire form, and an
+  integral value goes out in integer form; a fractional one is unchanged.
+  Non-finite values raise `ValueError` rather than putting `nan` on the wire.
+
+
 * **The mc1 integration test now actually runs.** `tests/test_integration_sim.py`
   drives the real simulator over a PTY and pins the firmware version as a
   tripwire for profile drift — but it **skips when orcp-sim is not installed**,

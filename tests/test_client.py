@@ -387,6 +387,42 @@ class TestConfigCommands:
         finally:
             robot.close()
 
+    def test_set_sends_integer_form_for_an_integral_value(self):
+        """ORCP v1.2 §2.2: no decimal point in an integer-typed parameter.
+
+        ⚠️ This is not cosmetic. `get()` returns float, so `set(p, get(p))` —
+        re-applying a value just read — used to send `kin.counts_per_rev=1996.0`,
+        which the reference simulator rejects outright with BAD_ARG. It only
+        looked harmless because MC1 parses everything with strtof().
+        """
+        robot, transport = make_robot("OK SET kin.counts_per_rev=1996")
+        try:
+            robot.set("kin.counts_per_rev", 1996.0)   # a float, as get() returns
+            assert any("SET kin.counts_per_rev=1996" in s for s in transport.sent)
+            assert not any("1996.0" in s for s in transport.sent)
+        finally:
+            robot.close()
+
+    def test_set_keeps_fractional_values_intact(self):
+        """A non-integral value must not be rounded to integer form."""
+        robot, transport = make_robot("OK SET pid.kp=0.080")
+        try:
+            robot.set("pid.kp", 0.08)
+            assert any("SET pid.kp=0.08" in s for s in transport.sent)
+        finally:
+            robot.close()
+
+    def test_set_rejects_a_non_finite_value(self):
+        """nan/inf have no wire form; fail in the client rather than send junk."""
+        robot, _ = make_robot("OK SET pid.kp=0.080")
+        try:
+            with pytest.raises(ValueError):
+                robot.set("pid.kp", float("nan"))
+            with pytest.raises(ValueError):
+                robot.set("pid.kp", float("inf"))
+        finally:
+            robot.close()
+
     def test_save(self):
         robot, transport = make_robot("OK SAVE")
         try:

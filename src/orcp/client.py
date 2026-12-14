@@ -11,6 +11,31 @@ from .parser import hold_refusal, parse_push, parse_response
 from .transport import SerialTransport, Transport
 
 
+def _fmt_value(value: float) -> str:
+    """Render a numeric parameter value for the wire, per ORCP v1.2 §2.2.
+
+    An integral value goes out in integer form, so a float-typed Python
+    argument does not put a decimal point into an integer-typed parameter::
+
+        set("kin.counts_per_rev", 1000.0)   ->  SET kin.counts_per_rev=1000
+
+    ⚠️ This matters for the round trip. ``get()`` returns ``float``, so without
+    it ``set(p, get(p))`` - re-applying a value you just read - sent
+    ``1000.0`` into a field §7.1 types as `int`. Integer form is always safe:
+    §2.2 requires an implementation to accept it for a float-typed field too.
+
+    A non-integral value is rendered by ``repr``, which gives the shortest form
+    that round-trips. That may be exponent notation for very small values
+    (``1e-05``), which §2.2 permits for float fields.
+    """
+    v = float(value)
+    if v != v or v in (float("inf"), float("-inf")):
+        raise ValueError(f"cannot send non-finite parameter value: {value!r}")
+    if v.is_integer():
+        return str(int(v))
+    return repr(v)
+
+
 class ORCP:
     """Client for ORCP-compliant motor controllers.
 
@@ -501,7 +526,7 @@ class ORCP:
 
     def set(self, param: str, value: float) -> None:
         """Set a configuration parameter."""
-        parse_response(self._send_command(f"SET {param}={value}"))
+        parse_response(self._send_command(f"SET {param}={_fmt_value(value)}"))
 
     def save(self) -> None:
         """Persist current configuration to flash."""

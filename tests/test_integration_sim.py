@@ -51,7 +51,7 @@ def test_end_to_end_against_mc1_sim(mc1_sim):
 
         info = r.info()
         assert info.hw == "MC1"
-        assert info.proto == "ORCP/1.1"
+        assert info.proto == "ORCP/1.2"
         assert info.level == 2
         assert info.extra.get("bl") == "1.5.2"
         # Pinned deliberately: this is the tripwire that catches the mc1
