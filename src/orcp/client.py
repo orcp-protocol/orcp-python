@@ -1,7 +1,7 @@
 """Main ORCP client class."""
 import queue
 import threading
-from typing import Callable, Optional
+from typing import Callable, List, Optional
 
 from .exceptions import (CommandError, ConnectionError, HoldRefused, ORCPError,
                          TimeoutError)
@@ -266,7 +266,7 @@ class ORCP:
         assert isinstance(result, InfoResponse)
         return result
 
-    def caps(self) -> list:
+    def caps(self) -> List[str]:
         """Return the command names the controller advertises (ORCP v1.2 §4).
 
         ⚠️ Presence is authoritative, absence only partly so. The spec requires
