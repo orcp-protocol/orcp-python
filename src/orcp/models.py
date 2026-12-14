@@ -77,6 +77,8 @@ class StreamData:
     dr: float = 0.0
     vbat: float = 0.0
     battery: str = ""
+    el: Optional[int] = None           # cumulative encoder count, left
+    er: Optional[int] = None           # cumulative encoder count, right
     extra: Dict[str, str] = field(default_factory=dict)
 
 

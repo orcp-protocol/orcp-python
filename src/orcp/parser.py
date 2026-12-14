@@ -21,7 +21,11 @@ _STATUS_KNOWN = {"preset", "mode", "en", "fault", "estop", "tl", "tr",
                  # devices that do not implement them, which is why the models
                  # default to None rather than to 0/False.
                  "coast", "hold"}
-_STREAM_KNOWN = {"tl", "tr", "vl", "vr", "dl", "dr", "vbat", "battery"}
+_STREAM_KNOWN = {"tl", "tr", "vl", "vr", "dl", "dr", "vbat", "battery",
+                 # Standard as of ORCP v1.2 §4. Optional: a controller with
+                 # kin.counts_per_rev=0 MUST NOT emit them, so the typed fields
+                 # default to None rather than 0 — 0 is a real count.
+                 "el", "er"}
 
 
 def _parse_kv(text: str) -> Dict[str, str]:
@@ -116,6 +120,12 @@ def _parse_ok(line: str) -> Any:
             hold=_int_field(kv.get("hold")),
             extra={k: v for k, v in kv.items() if k not in _STATUS_KNOWN},
         )
+    if command == "CAPS":
+        # ORCP v1.2 §4: ``OK CAPS cmd=A,B,C`` — comma-separated, no spaces.
+        # An empty or absent ``cmd`` yields an empty list rather than [""],
+        # so a caller can treat the result as a plain membership test.
+        raw = kv.get("cmd", "")
+        return [c for c in raw.split(",") if c]
     if command == "GET":
         # v1.1: ``OK GET <param>=<value>`` — or many pairs for ``GET ALL``.
         # A single key returns the bare value; ``GET ALL`` returns a dict.
@@ -172,6 +182,8 @@ def parse_push(line: str) -> Optional[Tuple[str, Any]]:
             dr=_f(kv.get("dr")),
             vbat=_f(kv.get("vbat")),
             battery=kv.get("battery", ""),
+            el=_int_field(kv.get("el")),
+            er=_int_field(kv.get("er")),
             extra={k: v for k, v in kv.items() if k not in _STREAM_KNOWN},
         ))
     if push_type == "WARN":

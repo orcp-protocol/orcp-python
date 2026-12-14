@@ -106,6 +106,32 @@ class TestParsePush:
         assert d.vr == pytest.approx(-0.5)
         assert d.vbat == pytest.approx(7.4)
         assert d.battery == "80%"
+        # No el/er in this line: a controller with kin.counts_per_rev=0 MUST NOT
+        # emit them, so absent is None rather than 0 — 0 is a real count.
+        assert d.el is None and d.er is None
+
+    def test_stream_encoder_counts_typed_and_signed(self):
+        """ORCP v1.2 §4 promoted el/er from vendor extras to standard fields.
+
+        ⚠️ Signed is the point: the origin is arbitrary, so a wheel turning
+        backwards from it reports counts below zero. A client that parsed these
+        as unsigned would break on the first reverse command."""
+        r = parse_push(
+            "! STREAM tl=0 tr=0 vl=-1.5 vr=-1.5 dl=0 dr=0 "
+            "el=-18421 er=18447 vbat=12.4 battery=HIGH"
+        )
+        d = r[1]
+        assert d.el == -18421
+        assert d.er == 18447
+        # Promoted, so they must no longer appear as raw strings in extra.
+        assert "el" not in d.extra and "er" not in d.extra
+
+    def test_stream_unknown_fields_still_land_in_extra(self):
+        """Promoting el/er must not disturb the catch-all for vendor fields."""
+        r = parse_push("! STREAM vl=1.0 vr=1.0 el=10 er=10 il=0.5 mcu_temp=31")
+        d = r[1]
+        assert d.el == 10
+        assert d.extra == {"il": "0.5", "mcu_temp": "31"}
 
     def test_warn_with_type_and_fields(self):
         r = parse_push("! WARN AUX5V state=warn i=6.000 v=5.000")

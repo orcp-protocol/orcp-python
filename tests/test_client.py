@@ -34,6 +34,35 @@ class TestSystemCommands:
         finally:
             robot.close()
 
+    def test_caps_returns_command_list(self):
+        robot, transport = make_robot(
+            "OK CAPS cmd=PING,CAPS,CMD_VEL,WHEEL,STOP,STATUS,ENABLE,PRESET")
+        try:
+            caps = robot.caps()
+            assert caps == ["PING", "CAPS", "CMD_VEL", "WHEEL", "STOP",
+                            "STATUS", "ENABLE", "PRESET"]
+            assert "CAPS" in transport.sent[-1]
+        finally:
+            robot.close()
+
+    def test_caps_empty_list_is_not_a_blank_string(self):
+        """An absent or empty cmd= must give [], never [""] — callers treat the
+        result as a membership test and "" in [""] would be a false positive."""
+        robot, _ = make_robot("OK CAPS cmd=")
+        try:
+            assert robot.caps() == []
+        finally:
+            robot.close()
+
+    def test_caps_raises_where_unsupported(self):
+        """CAPS is OPTIONAL at every level, so BAD_CMD is a normal answer."""
+        robot, _ = make_robot('ERR code=BAD_CMD msg="unknown command: CAPS"')
+        try:
+            with pytest.raises(CommandError):
+                robot.caps()
+        finally:
+            robot.close()
+
     def test_status_returns_status_response(self):
         robot, _ = make_robot(
             "OK STATUS preset=SLOW mode=IDLE en=1 fault=OK estop=0 "

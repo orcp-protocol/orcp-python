@@ -241,6 +241,23 @@ class ORCP:
         assert isinstance(result, InfoResponse)
         return result
 
+    def caps(self) -> list:
+        """Return the command names the controller advertises (ORCP v1.2 §4).
+
+        ⚠️ Presence is authoritative, absence only partly so. The spec requires
+        every STANDARD command the device supports to be listed, so a standard
+        name's absence does mean unsupported — but a vendor command MAY be left
+        unadvertised, so its absence proves nothing.
+
+        ⚠️ CAPS is OPTIONAL at every conformance level. A controller that does
+        not implement it answers ``ERR code=BAD_CMD``, which surfaces here as
+        ORCPError; callers that must work against any device should catch that
+        and fall back to ``info().level``.
+        """
+        result = parse_response(self._send_command("CAPS"))
+        assert isinstance(result, list)
+        return result
+
     def status(self) -> StatusResponse:
         """Return current controller status and update cached properties."""
         result = parse_response(self._send_command("STATUS"))
