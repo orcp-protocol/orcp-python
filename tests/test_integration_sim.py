@@ -53,12 +53,19 @@ def test_end_to_end_against_mc1_sim(mc1_sim):
         assert info.hw == "MC1"
         assert info.proto == "ORCP/1.1"
         assert info.level == 2
-        assert info.extra.get("bl") == "1.4.0"
+        assert info.extra.get("bl") == "1.5.2"
         # Pinned deliberately: this is the tripwire that catches the mc1
         # profile going stale against the firmware. When it fails after a
         # firmware release, the fix is to re-sync the profile and bump this
         # line — not to loosen the assertion.
-        assert info.fw == "1.14.3"
+        #
+        # ⚠️ It only works if orcp-sim is INSTALLED. It silently skipped through
+        # firmware 1.18, 1.19 and 1.20 because orcp-sim was not in the dev
+        # extras, by which time the profile was 3 releases behind and
+        # batt.divider_ratio was wrong by 27 %. orcp-sim is now a dev dependency
+        # so this runs by default; re-syncing is `orcp-sim/tools/
+        # check_mc1_profile.py <path-to-MC1>/App/Src/config.c`.
+        assert info.fw == "1.20.0"
 
         st = r.status()
         assert st.preset == "SLOW"

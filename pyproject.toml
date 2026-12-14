@@ -43,6 +43,12 @@ gamepad = [
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
+    # ⚠️ A TEST dependency, not a runtime one — the client depends on pyserial
+    # alone. tests/test_integration_sim.py drives the real simulator over a PTY
+    # and SKIPS without it, which is how the mc1 profile drifted three firmware
+    # releases behind unnoticed. orcp-sim has no runtime dependencies of its
+    # own, so this adds nothing to the graph.
+    "orcp-sim>=0.3.1",
     "mypy>=1.0",
     "black>=23.0",
     "ruff>=0.1",

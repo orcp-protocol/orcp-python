@@ -2,6 +2,52 @@
 
 ---
 
+## 0.3.0 — unreleased
+
+### Added
+
+* **`caps()`** — the command names a controller advertises, as a list.
+
+  ```python
+  if "WHEEL" in robot.caps():
+      robot.wheel(2.0, 2.0)
+  ```
+
+  ⚠️ **Presence and absence are not equally trustworthy.** ORCP v1.2 requires an
+  implementation to list every *standard* command it supports, so a standard
+  name's absence does mean unsupported. A *vendor* command may be supported and
+  left unadvertised, so absence proves nothing about those.
+
+  ⚠️ **`CAPS` is optional at every conformance level**, so `CommandError` with
+  `BAD_CMD` is a normal answer and not a fault. Fall back to `info().level`.
+
+* **`StreamData.el` / `StreamData.er`** — cumulative encoder counts per side,
+  promoted from raw strings in `.extra` to typed `Optional[int]` fields, exactly
+  as `coast`/`hold` were.
+
+  ⚠️ **They default to `None`, not `0`.** A controller with
+  `kin.counts_per_rev=0` MUST NOT emit them, and `0` is a real count — so
+  `if data.el:` is a bug where `if data.el is not None:` is meant.
+
+  ⚠️ **The values are signed and the origin is arbitrary.** Use differences
+  between successive readings; never the absolute value. The counter may wrap at
+  an implementation-defined width (MC1 wraps at int32), and counts are
+  discontinuous across an `ENCODER_STALL`.
+
+### Fixed
+
+* **The mc1 integration test now actually runs.** `tests/test_integration_sim.py`
+  drives the real simulator over a PTY and pins the firmware version as a
+  tripwire for profile drift — but it **skips when orcp-sim is not installed**,
+  which was the default, because orcp-sim was not in the `dev` extras. It
+  skipped silently through firmware 1.18, 1.19 and 1.20, by which point the
+  simulator profile was three releases stale and its battery divider ratio was
+  wrong by 27 %. orcp-sim is now a `dev` dependency (a test dependency only — it
+  has no runtime dependencies of its own, so nothing is added to the install
+  graph), and the pins are re-synced to 1.20.0 / bootloader 1.5.2.
+
+---
+
 ## 0.2.0 — 2026-08-27
 
 ### Added
