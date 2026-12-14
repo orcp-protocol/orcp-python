@@ -53,7 +53,11 @@ Alternatively, from PowerShell:
 Get-PnpDevice -Class Ports | Where-Object Status -eq 'OK' | Select-Object FriendlyName
 ```
 
-**WiFi:** connect to the `TeachingBase` network — the controller is at `192.168.4.1` port `3333`.
+**WiFi:** join the network the controller's WiFi adapter advertises, then connect
+to its address and port. A common arrangement is a soft-AP on `192.168.4.1` with
+the ORCP service on port `3333` — ⚠️ **but the network name, address and port are
+set by your adapter and its configuration, so take them from your controller's
+own documentation.**
 
 ---
 
