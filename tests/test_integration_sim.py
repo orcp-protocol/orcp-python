@@ -65,7 +65,7 @@ def test_end_to_end_against_mc1_sim(mc1_sim):
         # batt.divider_ratio was wrong by 27 %. orcp-sim is now a dev dependency
         # so this runs by default; re-syncing is `orcp-sim/tools/
         # check_mc1_profile.py <path-to-MC1>/App/Src/config.c`.
-        assert info.fw == "1.20.0"
+        assert info.fw == "1.20.1"
 
         st = r.status()
         assert st.preset == "SLOW"
