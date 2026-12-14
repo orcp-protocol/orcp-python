@@ -48,7 +48,7 @@ dev = [
     # and SKIPS without it, which is how the mc1 profile drifted three firmware
     # releases behind unnoticed. orcp-sim has no runtime dependencies of its
     # own, so this adds nothing to the graph.
-    "orcp-sim>=0.3.1",
+    "orcp-sim>=0.4.0",
     "mypy>=1.0",
     "black>=23.0",
     "ruff>=0.1",
