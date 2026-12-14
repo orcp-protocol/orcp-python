@@ -47,10 +47,27 @@ def _int_field(value: Optional[str]) -> Optional[int]:
     """Parse an optional integer STATUS field, preserving absent as ``None``.
 
     ⚠️ Absent must NOT collapse to 0: for ``hold=``, 0 means "has the feature,
-    not holding" and absent means "no such feature"."""
+    not holding" and absent means "no such feature".
+
+    ⚠️ ORCP v1.2 §2.3 lets a controller render an integer-typed field in
+    decimal form, so ``18421.000000`` is a conformant way to send 18421 and
+    ``hold=0.000000`` a conformant way to send 0. A bare ``int()`` raises on
+    both, and the ``None`` that follows would be read as "no encoders" and "no
+    hold feature" — turning a renderer's choice of format into a missing
+    capability. A real fraction is still not an integer, however it is written,
+    and is rejected."""
+    if value is None or value == "":
+        return None
     try:
-        return int(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+        return int(value)
+    except ValueError:
+        pass
+    mantissa, dot, frac = value.partition(".")
+    if not dot or frac.strip("0"):
+        return None
+    try:
+        return int(mantissa)
+    except ValueError:
         return None
 
 

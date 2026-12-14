@@ -2,6 +2,37 @@
 
 ---
 
+## 0.3.1 — 2026-12-14
+
+### Fixed: integer fields rendered in decimal form read as absent
+
+ORCP v1.2 §2.3 permits a controller to render **any** numeric field in either
+integer or decimal form, whatever type the field is declared with, and requires
+hosts to accept both. `_int_field` used a bare `int()`, which raises on
+`18421.000000`, and the `None` that followed was indistinguishable from the
+field being absent.
+
+```
+! STREAM … el=18421.000000 er=18447.000000
+  0.3.0 -> el=None  er=None      # "this platform has no encoders"
+  0.3.1 -> el=18421 er=18447
+```
+
+⚠️ **The damaging case is `hold=0.000000`.** For `hold=`, `0` means "has the
+feature, not holding" and absent means "no such feature" — a distinction this
+library documents and tests. Reading the decimal form as `None` turned a
+controller's choice of number format into a missing capability.
+
+This was reachable, not theoretical: MC1 formats every `GET` response as
+`%d.%06d`, which is precisely the behaviour §2.3 was written to bless. A real
+fraction is still rejected — accepting the decimal form must not become
+accepting any float.
+
+Found while building the `orcp-cpp` parser, whose `parse_int` had to handle the
+same clause; the two implementations now agree on every form.
+
+---
+
 ## 0.3.0 — 2026-12-14
 
 ### Added

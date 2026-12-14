@@ -126,6 +126,38 @@ class TestParsePush:
         # Promoted, so they must no longer appear as raw strings in extra.
         assert "el" not in d.extra and "er" not in d.extra
 
+    def test_integer_fields_accept_the_decimal_form_spec_permits(self):
+        """⚠️ ORCP v1.2 §2.3 lets a controller render an integer-typed field in
+        decimal form: ``el=18421.000000`` is a conformant way to send 18421.
+
+        This is not hypothetical — MC1 formats every GET response as
+        ``%d.%06d``, and §2.3 was written to make that conformant. A client
+        that required the form implied by the declared type would read a
+        conformant controller's encoders as absent."""
+        r = parse_push(
+            "! STREAM vl=0 vr=0 el=18421.000000 er=-18447.000000 vbat=12.4"
+        )
+        d = r[1]
+        assert d.el == 18421
+        assert d.er == -18447
+        assert isinstance(d.el, int)
+
+    def test_decimal_zero_is_zero_not_absent(self):
+        """⚠️ The dangerous case. ``hold=0.000000`` means "has the feature, not
+        holding"; ``None`` means "no such feature". Collapsing the decimal form
+        to None turns a renderer's choice of format into a missing
+        capability."""
+        r = parse_response("OK STATUS preset=SLOW en=1 hold=0.000000")
+        assert r.hold == 0
+        assert r.hold is not None
+
+    def test_integer_fields_still_reject_a_real_fraction(self):
+        """A fraction is not an integer however it is written. Accepting the
+        decimal form must not become accepting any float."""
+        d = parse_push("! STREAM vl=0 vr=0 el=18421.5 er=0.1")[1]
+        assert d.el is None
+        assert d.er is None
+
     def test_stream_unknown_fields_still_land_in_extra(self):
         """Promoting el/er must not disturb the catch-all for vendor fields."""
         r = parse_push("! STREAM vl=1.0 vr=1.0 el=10 er=10 il=0.5 mcu_temp=31")
