@@ -109,6 +109,23 @@ pieces fit together. It's ~200 lines and uses only the public API documented bel
 robot.ping()      # → True or raises ConnectionError
 robot.info()      # → InfoResponse(fw, hw, proto, level, vendor, model, extra)
 robot.status()    # → StatusResponse(preset, mode, enabled, fault, estop, vl, vr, vbat, battery, coast, hold, ...)
+robot.caps()      # → ['PING', 'INFO', 'CMD_VEL', ...] — commands this controller provides
+```
+
+⚠️ **`caps()` tells you more by presence than by absence.** ORCP v1.2 requires an
+implementation to list every *standard* command it supports, so a standard name missing
+from the list really is unsupported. A *vendor* command may be supported and simply not
+advertised, so absence proves nothing about those.
+
+⚠️ **`CAPS` is optional at every conformance level**, so a controller that does not
+implement it raises `CommandError` with `BAD_CMD` — a normal answer, not a fault. Fall
+back to `info().level`:
+
+```python
+try:
+    has_wheel = "WHEEL" in robot.caps()
+except CommandError:
+    has_wheel = robot.info().level >= 1    # WHEEL is Level 1 in every version
 ```
 
 ### Motion
@@ -208,6 +225,32 @@ def on_telemetry(data):
 robot.stream_on(rate=10, callback=on_telemetry)
 robot.stream_off()
 ```
+
+`StreamData` carries `tl`/`tr` (target), `vl`/`vr` (measured, rad/s), `dl`/`dr` (duty),
+`vbat`, `battery`, and — where the controller has encoders — `el`/`er`, the cumulative
+encoder count per side. Anything else the controller sends lands in `.extra` untouched.
+
+#### Wheel position from `el` / `er`
+
+```python
+def on_telemetry(data):
+    if data.el is None:         # not `if data.el:` — 0 is a real count
+        return                  # controller has no encoders
+    ...
+```
+
+⚠️ **They default to `None`, not `0`.** A controller configured with
+`kin.counts_per_rev=0` must not send them at all, and `0` is a legitimate count — so
+`if data.el:` is a bug where `if data.el is not None:` is meant.
+
+⚠️ **The origin is arbitrary and the counter may wrap.** ORCP v1.2 requires clients to
+use *differences* between successive readings and never the absolute value. The wrap
+width is implementation-defined (MC1 wraps at int32), so detect a jump of implausible
+magnitude rather than assuming the count rises monotonically.
+
+⚠️ **Counts are discontinuous across an encoder fault.** After `ENCODER_STALL` the count
+may have advanced arbitrarily — a disconnected input can count electrical noise — so
+re-establish your origin on recovery instead of trusting the delta across it.
 
 ### Configuration
 
@@ -314,7 +357,7 @@ ORCP uses ASCII line-based messages:
 | Error     | `ERR code=CODE msg="description"\n` |
 | Push      | `! TYPE field=value\n` |
 
-See the [ORCP specification](https://github.com/orcp-protocol/orcp) for full details.
+This library targets **ORCP v1.2**. See the [ORCP specification](https://github.com/orcp-protocol/orcp) for full details.
 
 ## License
 
